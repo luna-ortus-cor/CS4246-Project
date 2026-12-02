@@ -1,0 +1,20 @@
+% OWNER: all -- each member please edit your own line
+\section*{Team contributions and use of AI tools}
+\owner{All members}
+\begin{itemize}
+\item \textbf{Jin Yiting}: environment and contained physics, scripted controller,
+command-interface design study and \cmd{commands-v1}, common benchmark, integration of all
+branches, planner--worker swaps, figures and report.
+\item \textbf{Kwan Li Hao}: LLM planners (zero-shot, conversation-history, ReAct), decision
+logging and the analysis of already-satisfied commands; literature review.
+\item \textbf{Marcus Chan}: PPO macro-command and continuous-subgoal hierarchies, flat PPO, task
+reward, frame study, 25 trained models.
+\item \textbf{Cheong Rui Feng}: flat SAC and PPO baselines and reward study; the geometric
+scripted worker used in the interface design study.
+\item \textbf{Russell Ng}: jointly trained TD3 hierarchies with HIRO and HAC, the child-precision
+study, simulator and learned-dynamics CEM workers.
+\end{itemize}
+\textbf{AI tools.} We used Claude (Anthropic) as a coding and writing assistant: for parts of the
+code (integration, benchmark tooling, analysis and figure scripts) and for the first draft of
+this report, which every member then reviewed and edited. The LLM used as a planner
+(\cmd{openai/gpt-6-luna}) is part of the method under study.

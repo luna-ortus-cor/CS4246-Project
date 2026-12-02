@@ -1,0 +1,36 @@
+% OWNER: Yiting
+\section{Introduction}
+\owner{Yiting}
+Pushing an object into a precise pose is a classic hard case for sequential decision making:
+the agent controls only a point contact, the object moves only while pushed, every push
+also rotates it, and success depends on hundreds of correlated actions. Push-T, a T-shaped
+block pushed by a disc in a 2D physics simulator~\cite{florence2021ibc,chi2023diffusion}, is now a
+standard benchmark for this setting. Its strongest public policies are trained by imitation
+on about 200 human demonstrations and reach roughly 65\% strict success~\cite{lerobot,chi2023diffusion}.
+
+Hierarchy is a natural response to long horizons~\cite{sutton1999options}: a high-level policy
+chooses \emph{what} should happen to the block next and a low-level policy decides \emph{how} to
+push. If the high-level actions are human-readable, the planner can also be a frozen
+foundation model that reasons about them in words, an idea used for language-conditioned
+task planning~\cite{huang2022zeroshot,yao2023react} but rarely tested on a precise,
+contact-rich control task. Our proposal set out to (i) build such a hierarchy for Push-T,
+(ii) test a frozen LLM as a zero-shot planner, and (iii) compare it with learned planners.
+During the project we replaced the planned distillation of the LLM into a small network by a
+broader head-to-head between the LLM planner and planners and flat policies trained with RL,
+which answers the underlying question more directly: \emph{when is a frozen LLM a useful
+planner, and what does it cost compared with learning one?}
+
+Our contributions are:
+\begin{itemize}
+\item a \textbf{command interface} of 26 macro-commands, designed and frozen by measuring an
+oracle planner over eleven candidate interfaces (Section~\ref{sec:interface}), and a
+\textbf{common benchmark} (fixed seed splits, physics and metrics) that every method is scored on
+(Section~\ref{sec:env});
+\item implementations of four families on that interface: scripted and simulator-search
+workers, LLM planners (zero-shot, conversation-history and ReAct prompting), PPO hierarchies
+with macro-command or continuous-subgoal planners, flat SAC and PPO, and jointly trained
+TD3 hierarchies with HIRO and HAC relabelling (Section~\ref{sec:methods});
+\item a single comparison of all of them (Table~\ref{tab:final}), with \textbf{planner--worker
+swaps} that separate how good a planner is from how good its worker is
+(Section~\ref{sec:results}).
+\end{itemize}

@@ -1,0 +1,19 @@
+/usr/local/lib/python3.13/dist-packages/pygame/pkgdata.py:25: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import resource_stream, resource_exists
+bc epoch 1/15 mse=0.1184 (1s)
+bc epoch 2/15 mse=0.0991 (1s)
+bc epoch 3/15 mse=0.0904 (2s)
+bc epoch 4/15 mse=0.0849 (2s)
+bc epoch 5/15 mse=0.0809 (3s)
+bc epoch 6/15 mse=0.0780 (3s)
+bc epoch 7/15 mse=0.0756 (4s)
+bc epoch 8/15 mse=0.0738 (4s)
+bc epoch 9/15 mse=0.0722 (5s)
+bc epoch 10/15 mse=0.0710 (5s)
+bc epoch 11/15 mse=0.0700 (6s)
+bc epoch 12/15 mse=0.0692 (6s)
+bc epoch 13/15 mse=0.0685 (6s)
+bc epoch 14/15 mse=0.0681 (7s)
+bc epoch 15/15 mse=0.0679 (7s)
+scripted: {"remaining": 0.5860492160642712, "frac_halved": 0.39361702127659576, "mean_end_cost": 0.8761569952592254}
+bc child: {"remaining": 1.0124782064837847, "frac_halved": 0.07446808510638298, "mean_end_cost": 1.434037272632122}

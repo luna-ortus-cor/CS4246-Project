@@ -1,0 +1,81 @@
+% CS5446 Group 5 final report.
+% Build:  latexmk -pdf main.tex   (or upload the final_report/ folder to Overleaf, main file report/main.tex)
+% Guidelines: max 10 pages excluding title page and references; single column; >= 12 pt; 1-inch margins;
+% Vancouver references. Appendices may follow the references.
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{1.0ex plus .4ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus .3ex}{0.4ex}
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\graphicspath{{../figures/}}
+\setlength{\emergencystretch}{2em}
+
+% Reviewer notes: \draftfalse hides every \owner and \todo for submission.
+\newif\ifdraft
+\draftfalse
+\newcommand{\owner}[1]{\ifdraft\marginpar{\raggedright\scriptsize\color{red!70!black}#1}\fi}
+\newcommand{\todo}[1]{\ifdraft{\color{red!70!black}[TODO: #1]}\fi}
+\setlength{\marginparwidth}{0.85in}
+
+\newcommand{\cmd}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large CSxx46 Reinforcement Learning and Sequential Decision Making\par}
+\vspace{1.2cm}
+{\LARGE\bfseries Planning with a Frozen LLM or a Learned Policy?\\[4pt]
+\Large A Common Benchmark for Hierarchical Control of Push-T\par}
+\vspace{1.0cm}
+{\large Group 5\par}
+\vspace{0.6cm}
+\begin{tabular}{ll}
+\toprule
+Name & Student ID \\
+\midrule
+Jin Yiting & A0170611U \\
+Marcus Chan & A0216465A \\
+Russell Ng & A0213913M \\
+Cheong Rui Feng & A0273140R \\
+Kwan Li Hao & A0276228X \\
+\bottomrule
+\end{tabular}\par
+\vspace{1.8cm}
+\input{sections/00_abstract}
+\vfill
+\end{titlepage}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_environment_benchmark}
+\input{sections/04_command_interface}
+\input{sections/05_methods}
+\input{sections/06_results}
+\input{sections/07_discussion}
+\input{sections/08_contributions}
+
+\clearpage
+\input{sections/references}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

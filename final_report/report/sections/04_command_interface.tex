@@ -1,0 +1,64 @@
+% OWNER: Yiting
+\section{Hierarchical decomposition and the command interface}\label{sec:interface}
+\owner{Yiting}
+A planner $\pi_h$ observes the state and issues a command $c$; the interface turns $c$ into a
+subgoal pose $g=f(c,s)$; a worker $\pi_l(a\mid s,c,g)$ then acts every step until a shared
+\emph{done} test holds or a budget of $k$ steps is spent, and the planner is asked again
+(Figure~\ref{fig:arch}). From the planner's side this is a semi-Markov decision process whose
+actions are commands~\cite{sutton1999options}. Every planner and worker in this report
+plugs into the same interface, so any planner can be paired with any worker.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small, node distance=4mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[box, fill=orange!12] (planner) {Planner $\pi_h$\\{\footnotesize greedy / LLM / PPO}};
+\node[box, right=of planner] (iface) {Interface\\{\footnotesize $g=f(c,s)$, done test}};
+\node[box, right=of iface, fill=blue!8] (worker) {Worker $\pi_l$\\{\footnotesize scripted / PPO / CEM}};
+\node[box, right=of worker, fill=gray!10] (env) {Push-T\\{\footnotesize 10\,Hz, 300 steps}};
+\draw[arr] (planner) -- node[above]{\footnotesize $c$} (iface);
+\draw[arr] (iface) -- node[above]{\footnotesize $c,g$} (worker);
+\draw[arr] (worker) -- node[above]{\footnotesize $a_t$} (env);
+\draw[arr] (env.south) -- ++(0,-5mm) -| node[pos=0.25, below]{\footnotesize $s_t$ every step} (worker.south);
+\draw[arr, dashed] (env.south) ++(0,-5mm) -| node[pos=0.23, below]{\footnotesize $s$ when done or after $k=30$ steps} (planner.south);
+\end{tikzpicture}
+\caption{The two-level controller. The planner acts only when the current command is done or
+its step budget is spent; the worker acts every step.}\label{fig:arch}
+\end{figure}
+
+\textbf{Designing the interface.} Our proposal used six single-axis commands (move $\pm x$,
+$\pm y$ by 30\,px, rotate $\pm 20^\circ$). Before training anything we measured how well
+\emph{any} planner could do with it, using a greedy oracle that picks the command whose
+subgoal is closest to the goal, on top of a scripted worker (Figure~\ref{fig:interface}).
+The oracle succeeded in only 10\% of episodes, for three reasons. Translations almost never
+satisfied a done test on all axes, because every push also rotates the block; fixed steps
+overshot the goal near the end; and moving one axis at a time took three to five times
+longer than the 30\,s budget allows. Changing only the done test or the budget (designs B, C,
+F) did not help. Varying the step size along single axes (D, E) reached 66--70\%. Only
+\emph{compound} commands, which move along one of eight directions and rotate at the same time,
+combined with \emph{capping} each component at the remaining error, solved the task (G, 96\%).
+Removing diagonals (G14), combined rotation (G10) or capping (Gnc) cost 32 to 74 points, so
+the vocabulary could not be reduced. Doubling the step size to 60\,px and $30^\circ$ (G60)
+kept 97\% success while cutting decisions per episode from 15 to 13, which matters when every
+decision is an LLM call.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_interface.pdf}
+\caption{Interface design study: greedy-oracle success (left) and planner decisions per
+successful episode (right) for eleven candidate interfaces; number of commands in brackets.
+The frozen interface (G60, blue) is design G with larger steps. 50 episodes for A--F, 100
+for the others.}\label{fig:interface}
+\end{figure}
+
+\textbf{The frozen interface (\cmd{commands-v1}).} A command is a \emph{direction} (none or one
+of eight compass directions) and a \emph{rotation} (clockwise, counter-clockwise or none),
+excluding the empty pair: 26 commands, e.g.\ \cmd{down-right/clockwise}. A command moves the
+block by up to 60\,px and rotates it by up to $30^\circ$, each component capped at the
+remaining error to the goal so that it never overshoots. It is done when the commanded
+components are within 5\,px and $3^\circ$ of the subgoal and the others within 15\,px and
+$10^\circ$; otherwise the planner is called again after $k=30$ steps. Because the commands are
+words, the same interface serves an LLM (which answers with two JSON fields), a classifier
+with two output heads, and a hand-written planner. Unit tests pin the specification, and
+changing it requires a version bump.

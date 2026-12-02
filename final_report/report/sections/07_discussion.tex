@@ -1,0 +1,45 @@
+% OWNER: Yiting (all: add points)
+\section{Discussion}\label{sec:discussion}
+\owner{Yiting}
+\textbf{LLM or learned planner?} Given a competent worker, a frozen LLM planned as well as the
+oracle and at least as well as a PPO planner, with no training, no reward design and no
+tuning beyond one prompt. It pays at decision time instead: 3.4\,s per decision, 80--105\,s of
+planning per episode, 2,384 API calls for 100 episodes, and nondeterministic answers, against
+a learned planner that decides in under a millisecond after 81.6M training steps. The LLM is
+therefore attractive where a task changes often or training is impractical, and a learned
+planner where decisions are frequent or latency-bound. The comparison only became fair once
+both planners ran on the same worker; scoring each with its own worker would have attributed a
+7-point worker effect to the planner.
+
+\textbf{Off-policy learning, more than structure, set the training cost.} Flat SAC matched the
+best hierarchy with a sixteenth of the experience, but this reflects off-policy versus on-policy
+learning more than flat versus hierarchical structure: SAC reuses every transition from a replay
+buffer, whereas PPO discards each batch after a few updates. Under the same algorithm and budget,
+the PPO hierarchies outperformed flat PPO (82.7--95.0\% vs.\ 73.2\%) and varied less between
+runs, and the off-policy TD3 hierarchies reached about 70\% with roughly 0.4M steps. With a dense,
+shaped reward, however, a flat off-policy learner needs no hierarchy to solve the task. What the
+hierarchy did buy was a seam: a fixed, readable interface let us test planners and
+workers separately, show that every planner sits near its worker's ceiling, and locate the
+remaining errors in fine positioning.
+
+\textbf{Responsible AI.} \emph{Transparency:} every planner decision is a readable command, and
+the LLM's inputs and outputs are logged, so an episode can be audited step by step; flat
+policies offer no such trace. \emph{Accountability and reproducibility:} the benchmark,
+interface and every result file are versioned, and re-scoring the PPO models on another machine
+reproduced each run within 0.2--2.0 points. \emph{Reliability and cost:} LLM answers are
+validated against the vocabulary and may differ between runs; calls cost money and energy at
+every decision, and depend on an external service. \emph{Safety:} the oracle and CEM rows use
+privileged simulator access and would not transfer to a physical robot as is.
+
+\textbf{Limitations.} The LLM results are single runs, and the head-to-head uses one PPO
+worker run; repeating it on all five would give a spread comparable to the learned rows.
+Methods received very different training budgets. All agents read the true state in
+simulation, with a fixed goal and contained physics. The TD3 hierarchies were trained once per arm,
+so the order of HIRO and HAC needs repeated runs.
+
+\section{Conclusion}
+Splitting Push-T into a readable command interface and a worker made it possible to compare a
+frozen LLM planner, learned planners and flat policies on equal terms. A zero-shot LLM planned
+as well as an oracle once paired with a competent worker, without any training, while learned
+systems reached 95\% only with the right reward and the right observation frame. In every
+comparison the worker's fine positioning, not high-level planning, limited success.

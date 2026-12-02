@@ -1,0 +1,19 @@
+% OWNER: Yiting (all members: please check your numbers)
+\begin{minipage}{0.9\textwidth}
+\small
+\textbf{Abstract.} Push-T asks an agent to push a T-shaped block into a target pose with a single
+point contact, a long-horizon, contact-rich task on which flat imitation policies reach about
+65\% success. We split the task into a high-level \emph{planner} that issues one of 26
+human-readable macro-commands (move in one of eight directions, rotate, or both) and a low-level
+\emph{worker} that executes it, and ask whether a frozen large language model (LLM) can serve as
+the planner, and how it compares with planners and flat policies trained by reinforcement
+learning (RL). We first designed the command interface with an oracle planner, raising
+oracle success from 10\% to 97\%, and froze it together with a shared benchmark of 500
+held-out episodes. On that benchmark a zero-shot LLM planner reaches 81.4\% with a scripted
+worker and 91\% with a learned worker, statistically level with a greedy oracle and slightly
+ahead of a PPO planner trained for 81.6M environment steps on the same worker. The best learned
+systems, a continuous-subgoal PPO hierarchy (95.0\%) and flat SAC with a shaped reward (95.1\%
+after 5M steps), approach but do not reach the scripted controller's 99.6\%. Across all
+experiments the worker's precision, not the planner, limits success, and the reward and the
+frame in which the worker observes the T matter more than the choice of algorithm.
+\end{minipage}

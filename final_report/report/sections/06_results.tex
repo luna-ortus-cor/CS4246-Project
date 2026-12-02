@@ -1,0 +1,167 @@
+\section{Results}\label{sec:results}
+
+\subsection{All methods on the common benchmark}
+\owner{Yiting (all: check your rows)}
+Table~\ref{tab:final} and Figure~\ref{fig:results} collect every method scored on the test
+split. Three observations frame the rest of this section. First, nothing beats the scripted
+flat controller (99.6\%); the best learned systems, a continuous-subgoal PPO hierarchy in the
+block's frame (95.0\%) and flat SAC with the task reward (95.1\%), come within five points of
+it, and both exceed the published imitation-learning result on this task by about 30 points,
+though on our contained physics. Second, the zero-shot LLM planner, with no training at all,
+reaches 81.4\% on the scripted worker, level with a PPO macro-command hierarchy trained for
+81.6M steps. Third, learned methods vary strongly between training runs (standard deviations
+of 4 to 23 points), so single-run comparisons, including our LLM rows, must be read with care.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Final results on the test split, success in \% (500 episodes; contained physics; deterministic
+policies). Success is the mean $\pm$ s.d.\ over independent training runs. \emph{test100}:
+success on the first 100 test episodes, shared by all rows. Steps and decisions are averaged
+over successful episodes. Training counts environment steps of all levels.}\label{tab:final}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccccr@{}}
+\toprule
+& Method & Runs & Success & test100 & Steps & Decisions & Training \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{\footnotesize Reference}}
+& Scripted flat controller & 1 & 99.6 & 99.0 & 168 & -- & none \\
+& Greedy + CEM (true simulator)$^\dagger$ & 1 & 97.2 & 98.0 & 109 & 39.0 & none \\
+& Greedy + scripted worker & 1 & 89.6 & 91.0 & 207 & 34.4 & none \\
+& Greedy + PPO worker (T frame) & 5 & $84.8 \pm 8.2$ & 84.0 & 126 & 20.8 & 48M \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{\footnotesize LLM}}
+& Zero-shot + scripted worker & 1 & 81.4 & 84.0 & 208 & 32.3 & none \\
+& Conv.-history + scripted worker & 1 & -- & 83.0 & 213 & 27.4 & none \\
+& ReAct + scripted worker & 1 & (70.0)$^\ddagger$ & -- & 211 & 40.4 & none \\
+& Zero-shot + PPO worker (run 0) & 1 & -- & 91.0 & 127 & 20.8 & 48M \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{\footnotesize Hier.\ RL}}
+& PPO continuous subgoal, T frame & 5 & $95.0 \pm 5.2$ & 94.8 & 116 & -- & 81.6M \\
+& PPO macro-command, T frame & 5 & $82.7 \pm 8.5$ & 81.8 & 145 & 14.7 & 81.6M \\
+& PPO continuous subgoal, world frame & 5 & $81.9 \pm 7.1$ & 81.8 & 192 & -- & 81.6M \\
+& PPO macro-command, world frame & 5 & $35.4 \pm 6.9$ & 37.2 & 184 & 12.5 & 81.6M \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{\footnotesize TD3 hier.}}
+& Joint + HAC & 1 & 71.4 & 74.0 & 173 & -- & 0.4M \\
+& Frozen child, trained parent & 1 & 69.4 & 71.0 & 156 & -- & 0.4M \\
+& Joint + HIRO & 1 & 65.2 & 67.0 & 151 & -- & 0.4M \\
+& Joint, no relabelling & 1 & 25.4 & 20.0 & 164 & -- & 0.4M \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{\footnotesize Flat RL}}
+& SAC, task reward & 5 & $95.1 \pm 4.0$ & 95.4 & 27 & -- & 5M \\
+& SAC, task reward & 5 & $74.2 \pm 19.6$ & 74.6 & 34 & -- & 3M \\
+& PPO, bounded moves & 5 & $73.2 \pm 23.3$ & 73.0 & 157 & -- & 81.6M \\
+& SAC, gym-pusht reward & 3 & $1.3 \pm 1.2$ & 2.0 & 27 & -- & 3M \\
+& PPO, SB3 defaults & 5 & $0.0 \pm 0.0$ & 0.0 & -- & -- & 10M \\
+\midrule
+& \multicolumn{7}{@{}l}{\emph{Published:} Diffusion Policy, 206 human demos, original physics~\cite{lerobot}: 65.4\% (500 episodes)} \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize $^\dagger$Privileged: plans in a copy of the true simulator.\quad $^\ddagger$30 dev episodes only, not the test split.}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_results.pdf}
+\caption{Test success of every method with complete test-split runs. Large markers are the
+mean over training runs, small markers individual runs; colour and marker shape encode the
+family.}\label{fig:results}
+\end{figure}
+
+\subsection{Is the planner or the worker the bottleneck?}
+\owner{Yiting; Li Hao; Marcus}
+Because every planner and worker share one interface, we can swap them
+(Figure~\ref{fig:pw}). The \textbf{worker} sets the ceiling. With the same greedy planner,
+success ranges from 89.6\% (scripted worker) to 97.2\% (CEM in the true simulator), and across
+the five PPO worker runs from 74\% to 94\%. The \textbf{planners} sit close to that ceiling. On
+its own workers the trained PPO macro-command planner reaches 96\% of the greedy planner's
+success (re-scored on one machine: 81.6\% vs.\ 84.8\%, paired over five runs, $p=0.33$) and beats
+it on one run, using 30\% fewer decisions (14.6 vs.\ 20.7 per success), i.e.\ it has learned
+which commands its worker executes well. The zero-shot LLM reaches 91\% of the greedy
+planner's success on the scripted worker.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_planner_worker.pdf}
+\caption{Planner--worker swaps on the same 100 test episodes; bars show Wilson 95\% intervals.
+The PPO worker is run 0 of the T-frame macro-command hierarchy, chosen before any LLM run.}\label{fig:pw}
+\end{figure}
+
+On the same PPO worker and the same 100 episodes, the LLM planner succeeds in 91\%, the greedy
+planner in 93\% and the PPO planner in 84\%. Paired by episode, the LLM solves 16 episodes the
+PPO planner fails and loses 9 (exact McNemar $p=0.23$), and against the greedy planner the
+split is 7 to 9 ($p=0.80$). On this worker a frozen LLM therefore plans about as well as the
+oracle; it is not significantly better than the learned planner on one worker run, but it is
+certainly not worse. Moving the LLM from the scripted to the PPO worker raised its success
+from 84\% to 91\% and cut its decisions per success from 29.6 to 20.8, again pointing at the
+worker.
+
+\textbf{Why the worker?} Our reading is that the levels matter at different stages. The planner
+sets the coarse direction of the early moves, but once the block is within one command of the
+goal the best command's subgoal is the goal itself, and success depends on the worker's last
+pushes landing the block within about 2\,px and $1.5^\circ$. The failures fit this reading: of
+the 433 failed episodes of the five macro-command T-frame runs, 96\% had reached at least 90\%
+coverage before running out of time (93\% with the greedy planner on the same workers;
+Appendix~\ref{app:ppo}).
+
+\subsection{What the LLM planners do}
+\owner{Li Hao}
+Memory did not help: conversation history scored 83\% against zero-shot's 84\% on test100, and
+ReAct-style prompting with outcome feedback fell to 70\% on 30 dev episodes while using 52
+decisions per episode instead of 31 and 5.7\,s instead of 3.4\,s per decision. Decision logs
+show why decisions are wasted near the goal. 75.9\% of zero-shot commands (ReAct: 86.0\%) were
+already satisfied when issued: once the remaining error is inside the done tolerance, every
+capped command's subgoal is the current pose, the done test passes at once and the planner is
+called again. This is a property of the interface, not of the LLM: the greedy oracle issues
+75.0\% already-satisfied commands on the same episodes, and with the more precise PPO worker
+the LLM's share drops to 65.8\%. It costs API calls rather than success.
+
+\subsection{What learning needs: reward, frame, structure and budget}
+\owner{Marcus; Rui Feng}
+\textbf{Reward.} With gym-pusht's coverage reward, SAC reaches 78\% mean final coverage but
+finishes only 1.3\% of episodes; the task reward, which pays for finishing and for progress,
+raises this to 74\% after the same 3M steps and to 95\% after 5M. Default PPO failed with
+either reward.
+\textbf{Frame.} Expressing the worker's inputs and actions in the block's frame beat the world
+frame on every run: by 47 points for macro-command hierarchies and 13 for continuous ones
+(paired over runs, $p=0.002$ and $0.022$). We attribute this to how much the worker must
+learn: both frames give it the pusher's position relative to the block, but only the T frame
+turns the axes with the block, so a push looks the same at every orientation, whereas in the
+world frame each orientation is a new situation. World-frame workers completed only 49--54\%
+of macro-commands (T frame: 90--92\%), even after twice the training, and only the continuous
+planner could partly compensate, by re-planning with many small targets.
+\textbf{Structure.} On a 600-step evaluation the two T-frame hierarchies are level (96.8\% vs.\
+95.9\%), but the macro-command one needs about 30\% more steps, so the 300-step benchmark costs
+it 12 points; counting only successes within 300 steps on that evaluation reproduces the gap.
+\textbf{Budget.} Figure~\ref{fig:budget} places each learned method by training cost. Off-policy
+SAC reached 95\% with 16 times fewer environment steps than the PPO hierarchies, largely an
+effect of off-policy replay rather than of structure (Section~\ref{sec:discussion}), and the
+off-policy TD3 hierarchies about 70\% with 200 times fewer (Section~\ref{sec:joint}), while flat
+PPO, though able to reach 98\% on its best run, was the least reliable (45--98\% across runs).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_budget.pdf}
+\caption{Test success against training budget (mean $\pm$ s.d.\ over runs). The dashed line is
+the zero-shot LLM planner on the scripted worker, which needs no training.}\label{fig:budget}
+\end{figure}
+
+\subsection{Training both levels together}\label{sec:joint}
+\owner{Russell}
+The TD3 hierarchies isolate the cost of training both levels at once (one run per arm,
+200k environment steps each, from a child cloned from the scripted worker). Training the parent
+over a frozen child reached 69.4\%. Training both jointly without relabelling collapsed to
+25.4\%: the parent's stored subgoals no longer describe what the changing child does with them.
+Both fixes recovered the loss, HAC to 71.4\% and HIRO to 65.2\%; each beats the unfixed arm on
+paired episodes ($p<10^{-6}$), while HIRO and the frozen child do not differ ($p=0.19$). The
+order of HIRO and HAC reversed from an earlier 100-episode evaluation (75\% and 55\%), so
+with a single run per arm it is not a reliable conclusion. These hierarchies reach about 70\%
+with roughly 0.4M environment steps, two orders of magnitude fewer than the PPO hierarchies,
+helped by starting from a cloned child. Their child was again the limit: its reward only paid
+for ending within 5\,px and $3^\circ$, whereas success needs about 2\,px and $1.5^\circ$, and
+adding a tighter reward tier raised a hand-coded parent's success over that child from 23\% to
+55\% in a screening of child-training variants. The same mismatch exists in our frozen interface, whose done test
+uses 5\,px and $3^\circ$.

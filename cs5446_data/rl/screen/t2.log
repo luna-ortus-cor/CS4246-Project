@@ -1,0 +1,4 @@
+/usr/local/lib/python3.13/dist-packages/pygame/pkgdata.py:25: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import resource_stream, resource_exists
+step       0 success=0.00 final_cost=7.66 steps_to_success=None hiro_changed=0.00 (1s)
+step  200017 success=0.00 final_cost=3.22 steps_to_success=None hiro_changed=0.00 (1952s)

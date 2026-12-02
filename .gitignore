@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Run outputs
+videos/
+data/
+
+# Trained agent checkpoints
+checkpoints/
+
+# LLM credentials
+.env.llm
+
+*.DS_Store

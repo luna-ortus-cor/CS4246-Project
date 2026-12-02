@@ -1,0 +1,81 @@
+\section{Methods}\label{sec:methods}
+All methods share the task reward of Section~\ref{sec:reward} where they learn, and are scored
+only by the benchmark's success criterion. Table~\ref{tab:final} lists their training budgets.
+
+\subsection{Workers}
+\owner{Yiting; Marcus; Russell}
+% OWNER: Yiting (scripted), Marcus (PPO worker), Russell (CEM)
+\textbf{Scripted geometric worker.} Using the block's known geometry, the controller samples
+contact points every 6\,px along the block's edges and precomputes, for each, the translation
+and rotation a frictionless push there would cause. Each step it scores every contact by how
+well that motion matches the motion still needed, keeps its current contact unless another
+is clearly better, routes the pusher around the block to the chosen edge (shortest path on a
+visibility graph) and pushes with a step proportional to the remaining error. Aimed straight
+at the goal it is our \emph{scripted flat controller} (99.6\% success); aimed at subgoals it
+is the scripted worker. It cannot rotate the block in place, since every single push also
+translates it.
+
+\textbf{PPO worker.} A goal-conditioned PPO policy~\cite{schulman2017ppo} (256$\times$256 actor
+and critic) trained with Stable-Baselines3~\cite{raffin2021sb3} to execute commands from random
+starts, with a shaped reward for progress toward the subgoal and for approaching the block. Its
+inputs and actions are expressed either in the block's own frame (\emph{T frame}) or in the
+world frame. It is trained for 48M environment steps, then frozen.
+
+\textbf{CEM worker.} A cross-entropy-method planner~\cite{deboer2005cem} that evaluates candidate
+action sequences in a copy of the true simulator. It has privileged access to the dynamics
+and serves as an upper reference for what a worker can achieve, not as a competitor.
+
+\subsection{Planners}
+\owner{Yiting (greedy), Li Hao (LLM), Marcus (PPO)}
+\textbf{Greedy oracle.} Picks the command whose subgoal minimises
+$d_{\mathrm{com}}/30\,\mathrm{px} + |\Delta\theta|/20^\circ$ to the goal, assuming the worker
+reaches subgoals exactly. It is a reference planner rather than a strict upper bound: a planner
+that has learned its worker's quirks can beat it.
+
+\textbf{LLM planners.} A frozen LLM (\cmd{openai/gpt-6-luna} via an OpenAI-compatible
+API, used for every LLM run) receives a fixed
+instruction describing the task, the coordinate conventions and the 26 commands, and at each
+decision the block pose, pusher position, goal pose, pose error and coverage as JSON. It must
+answer with a JSON object \{\cmd{direction}, \cmd{rotation}\}, which is validated against the
+vocabulary; an invalid answer is retried once. Three prompting strategies were implemented:
+\emph{zero-shot} (no memory), \emph{conversation-history} (the last three state--command
+exchanges as chat history) and \emph{ReAct-style}~\cite{yao2023react} (the last three commands
+with their intended and actual pose changes, followed by reasoning before the answer).
+
+\textbf{PPO planners.} A categorical PPO policy over the 26 commands, trained for 33.6M steps
+on top of a frozen PPO worker and rewarded per decision by the task reward. A second
+hierarchy replaces the commands by a \emph{continuous subgoal}: the planner outputs a target
+pose up to $\pm40$\,px and $\pm30^\circ$ away, executed by its own PPO worker within 30 steps or
+until it is within 3\,px and $2^\circ$. This variant bypasses the 26 commands, so it shares the
+hierarchy and the benchmark but not the interface.
+
+\subsection{Flat baselines and jointly trained hierarchies}
+\owner{Rui Feng (flat SAC/PPO), Marcus (flat PPO), Russell (HRL)}
+\textbf{Flat policies.} Without any hierarchy, SAC~\cite{haarnoja2018sac} and PPO act on the
+five normalised state features and output the pusher target directly (default SB3 networks and
+hyperparameters except $\gamma=0.999$). A second flat PPO policy, from the hierarchy code base,
+moves the pusher by at most 50\,px per step and sees the same features as the planners.
+
+\textbf{Joint training with HIRO and HAC.} A TD3~\cite{fujimoto2018td3} child, initialised by
+cloning the scripted worker and fine-tuned with hindsight relabelling, executes continuous
+relative subgoals issued by a TD3 parent every 20 steps. We compare training the parent over a
+frozen child with training both jointly, without relabelling, with HIRO~\cite{nachum2018hiro}
+and with HAC~\cite{levy2019hac}.
+
+\subsection{Reward}\label{sec:reward}
+\owner{Marcus}
+gym-pusht's own reward is the coverage clipped at 95\%, with no bonus for finishing. All
+learned planners and flat policies instead use one \emph{task reward}:
+$r = -0.01 + \big(\Phi(s') - \Phi(s)\big) + 10\cdot\mathbf{1}[\text{success}] +
+5\,c_{\max}\cdot\mathbf{1}[\text{timeout}]$ with
+$\Phi(s) = -(\text{position error}/30\,\text{px} + \text{angle error}/20^\circ)$, where
+$c_{\max}$ is the best coverage of the episode; flat policies, which must also learn to reach
+the block, add $0.5\,(\delta - \delta')/300$ for the pusher--block gap $\delta$. The shaping term is deliberately
+\emph{undiscounted}: with the potential-based form $\gamma\Phi(s')-\Phi(s)$ a planner learned
+to farm reward with hundreds of one-degree rotations while the block stood still.
+
+\textbf{Why the reward is shaped.} Without shaping, both levels learn from a sparse signal
+(coverage is zero until the block overlaps the goal), and early training was slow and
+inconsistent between runs. Every level is therefore paid for progress, the worker at each step
+and the planner at each decision. Dense shaping needed one correction, an off-axis dead zone,
+without which the worker learned to avoid the block (Appendix~\ref{app:ppo}).

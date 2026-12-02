@@ -1,0 +1,26 @@
+% OWNER: Li Hao (literature review) -- please extend/verify; numbers below are as reported by the cited works
+\section{Related work}
+\owner{Li Hao (review)}
+\textbf{Push-T and imitation learning.} Push-T was introduced with implicit behavioural
+cloning~\cite{florence2021ibc} and popularised by Diffusion Policy~\cite{chi2023diffusion}, which
+reports an average target coverage of 0.91 from 200 demonstrations. Coverage scores and success
+rates are not interchangeable: the LeRobot reimplementation of Diffusion Policy reaches a mean
+maximum coverage of 0.955 but only 65.4\% success under the strict ``coverage $\geq 95\%$''
+criterion, and VQ-BeT 63.8\%~\cite{lerobot,lerobotvqbet}. We report the strict success rate throughout.
+Hierarchical Diffusion Policy predicts the next contact point before generating
+actions~\cite{wang2024hdp}, and hierarchical latent world models improve long-horizon Push-T
+planning from 17\% to 61\% success at the longest horizon tested~\cite{hwm2026}.
+
+\textbf{Hierarchical RL.} Options~\cite{sutton1999options} formalise temporally extended
+actions; the high level then faces a semi-Markov decision process. Training both levels
+jointly is hard because the high level's past experience becomes stale as the low level
+changes. HIRO relabels past subgoals with ones that would explain the observed low-level
+behaviour~\cite{nachum2018hiro}, and HAC replaces them with the subgoal actually
+achieved~\cite{levy2019hac}, in the spirit of hindsight experience replay~\cite{andrychowicz2017her}.
+
+\textbf{LLMs as planners.} Frozen LLMs can decompose tasks into admissible
+actions~\cite{huang2022zeroshot} and interleave reasoning with acting~\cite{yao2023react}. Closest
+to us, Xie~et~al.\ used a coding agent to \emph{write} a geometric pushing controller for
+Push-T offline, reaching 100\% success in 120 steps on the original physics, at an API cost of
+about US\$1,500--2,000~\cite{xie2026agentic}. We instead place the LLM \emph{inside} the
+control loop as the planner and compare it with learned planners on equal terms.

@@ -1,0 +1,33 @@
+{
+  "args": {
+    "worker_steps": 48000000,
+    "worker_frame": "world",
+    "planner_env_steps": 33600000,
+    "worker_envs": 8,
+    "planner_envs": 16,
+    "planner_n_steps": 128,
+    "worker_checkpoint_freq": 1000000,
+    "planner_checkpoint_freq": 100000,
+    "max_episode_steps": 600,
+    "eval_episodes": 200,
+    "eval_seed": 3000,
+    "seed": 2,
+    "checkpoint_dir": "checkpoints/subgoal",
+    "run_name": "subgoal-v3-s2-ext",
+    "extend_from": "checkpoints/subgoal/subgoal-v3-s2"
+  },
+  "task": {
+    "worker_checkpoint": "checkpoints/subgoal/subgoal-v3-s2-ext/worker/final_model.zip",
+    "horizon": 30,
+    "max_episode_steps": 600,
+    "random_goal": true,
+    "reward": {
+      "goal": 10.0,
+      "timeout": 5.0,
+      "time": 0.01,
+      "shaping": 1.0
+    },
+    "worker_version": "worker-v3",
+    "obs_dim": 19
+  }
+}

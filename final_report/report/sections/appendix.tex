@@ -1,0 +1,125 @@
+% Appendices are outside the 10-page limit. OWNER noted per subsection.
+\section{Command interface specification}\label{app:interface}
+\owner{Yiting}
+For a command with nominal change $d=(d_x,d_y,d_\theta)$ (60\,px along the direction, split
+equally between $x$ and $y$ on diagonals; $\pm30^\circ$ or 0 of rotation) issued at pose $p$ with
+goal $p^\star$ and error $e=p^\star-p$ (body-origin frame, angle wrapped), each component pointing
+toward the goal is capped, $d_i \leftarrow \operatorname{sign}(d_i)\min(|d_i|,|e_i|)$ if
+$\operatorname{sign}(d_i)=\operatorname{sign}(e_i)$, and the subgoal is $g=p+d$. With $u$ the unit
+direction of the command and $\epsilon=g-p_t$, the command is done when
+$|\epsilon_{xy}\cdot u| \le 5$\,px and $|\epsilon_{xy}\times u| \le 15$\,px (or
+$\|\epsilon_{xy}\|\le 15$\,px for a pure rotation), and $|\epsilon_\theta| \le 3^\circ$ if it
+rotates ($10^\circ$ otherwise). Screen conventions: $+y$ is down and $+\theta$ is clockwise.
+
+\section{Per-run test success}
+\owner{Marcus; Rui Feng}
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\captionof{table}{Test success (\%) of each training run, 500 episodes each. ``Re-scored'': the
+macro-command T-frame models evaluated on the machine used for the planner swaps.}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & Run 0 & Run 1 & Run 2 & Run 3 & Run 4 \\
+\midrule
+PPO continuous subgoal, T frame & 98.0 & 96.4 & 85.8 & 98.6 & 96.2 \\
+PPO macro-command, T frame & 89.0 & 88.4 & 74.2 & 72.6 & 89.2 \\
+\quad re-scored & 87.2 & 86.4 & 73.2 & 72.4 & 88.8 \\
+\quad greedy planner on the same workers & 93.6 & 80.4 & 74.2 & 83.4 & 92.2 \\
+PPO continuous subgoal, world frame & 75.4 & 92.4 & 79.4 & 85.6 & 76.6 \\
+PPO macro-command, world frame & 27.0 & 31.4 & 41.2 & 43.6 & 33.8 \\
+SAC flat, task reward, 5M & 98.4 & 97.2 & 96.4 & 88.2 & 95.4 \\
+SAC flat, task reward, 3M & 85.8 & 83.2 & 83.0 & 39.4 & 79.8 \\
+PPO flat, bounded moves & 87.6 & 44.8 & 98.4 & 52.6 & 82.8 \\
+SAC flat, gym-pusht reward, 3M & 0.0 & 2.0 & 2.0 & -- & -- \\
+PPO flat, SB3 defaults, 10M & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\medskip
+Re-scoring on a different machine (Linux aarch64, PyTorch 2.15 instead of 2.14) changed each
+macro-command run by 0.2--2.0 points: runs are exactly repeatable on one machine, but tiny
+numerical differences change the outcome of some contact-rich episodes. The planner swaps in
+Section~\ref{sec:results} therefore compare runs scored on the same machine.
+
+\section{Training settings}
+\owner{Marcus; Rui Feng; Russell}
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\captionof{table}{Training settings of the learned methods.}
+\begin{tabular}{@{}p{3.6cm}p{11.4cm}@{}}
+\toprule
+PPO hierarchies & SB3 PPO, 256$\times$256 actor and critic. Worker 48.0M env steps, then planner
+33.6M over the frozen worker (first trained to 46.4M in total, then extended). Trained on random
+goals with 600-step episodes; scored on the benchmark's fixed goal and 300 steps. Five seeds
+per setup; final model, fixed in advance. Workers: learning rate $3\times10^{-4}$, 8
+environments $\times$ 1024 steps per update, batch 2048, 10 epochs, $\gamma=0.99$, GAE
+$\lambda=0.95$, clip 0.2, no entropy bonus, action s.d.\ floor 0.1. Planners: same learning rate,
+16 environments $\times$ 128 decisions per update, batch 512, 10 epochs, $\gamma=0.99$ per
+decision; entropy bonus 0.01 (macro-command) or s.d.\ floor 0.05 (continuous). \\
+Flat PPO (bounded moves) & The workers' PPO settings with $\gamma=0.999$, one network, pusher
+moves $\le 50$\,px per step, 81.6M steps. \\
+Flat SAC / PPO & SB3 defaults (\cmd{MlpPolicy}, 256$\times$256), $\gamma=0.999$; 5 normalised state
+features; absolute pusher target; SAC 3M and 5M steps, PPO 10M; final model of every seed. \\
+TD3 hierarchies & Child: behaviour cloning from the scripted worker, then TD3 with hindsight
+relabelling ($p=0.5$), reach bonus at 5\,px/$3^\circ$ and 2\,px/$1.5^\circ$, TD3+BC weight 0.5,
+200k steps. Parent: TD3, subgoal every 20 steps, 200k steps; one seed. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\medskip
+
+\section{LLM planner prompt}
+\owner{Li Hao}
+The instruction (abridged) states the task, the $512\times512$ workspace and conventions
+($+x$ right, $+y$ down, $+\theta$ clockwise), lists the nine directions and three rotations, explains
+the 60\,px/$30^\circ$ limits and goal capping, and defines the success criterion. Each decision
+sends one JSON state, for example
+\begin{center}\small
+\cmd{\{"block\_pose": [354.3, 183.0, 1.39], "pusher\_position": [261, 429],}\\
+\cmd{"goal\_pose": [256, 256, 0.785], "pose\_error": [-98.3, 73.0, -0.61], "coverage": 0.0\}}
+\end{center}
+to which the zero-shot planner answered
+\begin{center}\small\cmd{\{"direction": "down-left", "rotation": "counterclockwise"\}},\end{center}
+moving the block
+toward the goal while turning it counter-clockwise as the negative angle error requires.
+
+\section{PPO hierarchies: worker reward and failures}\label{app:ppo}
+\owner{Marcus}
+\textbf{Worker reward and the off-axis dead zone.} At every step the worker receives
+\[ r_t = (c_{t-1}-c_t) + 0.5\,(\delta_{t-1}-\delta_t)/300 - 0.01 + 2\cdot\mathbf{1}[\text{command done}], \]
+where $c$ is the subgoal error (position error$/10$\,px $+$ angle error$/6^\circ$, capped at 12)
+and $\delta$ the gap between pusher and block in px. Only the last term is sparse; the first
+two pay for progress at every step. Dense shaping alone was not enough. Almost any push also
+turns the block a little, and while that turn counted against a translation, contact usually
+lost reward. The worker learned to stay away from the block: it never touched it in 38\% of
+translation commands and completed 31\% of them. We therefore count the error on components a
+command does not ask for (the angle during a pure translation, the position during a pure
+rotation, the error across a translation's direction) only beyond the done test's loose
+tolerance of 15\,px and $10^\circ$. This dead zone raised translation success to 93\% and
+removed the no-contact commands (single runs on 30\,px commands in an early version of the
+interface, 4M steps each).
+
+\textbf{Where episodes fail.} Table~\ref{tab:fail} sorts every failed test episode of the 25
+PPO models by the highest coverage it reached; success needs 95\%.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\captionof{table}{Failed test episodes of the PPO setups, summed over the five runs of each (2,500
+episodes). \emph{Near miss}: reached at least 90\% coverage at some step. \emph{Far}: never
+reached 50\%.}\label{tab:fail}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Setup & Failed & Near miss & Far \\
+\midrule
+Macro-command, T frame & 433 & 414 (96\%) & 9 (2\%) \\
+\quad greedy planner on the same workers & 381 & 356 (93\%) & 7 (2\%) \\
+Macro-command, world frame & 1,615 & 1,371 (85\%) & 3 (0\%) \\
+Flat PPO, bounded moves & 669 & 523 (78\%) & 38 (6\%) \\
+Continuous subgoal, world frame & 453 & 316 (70\%) & 61 (13\%) \\
+Continuous subgoal, T frame & 125 & 62 (50\%) & 49 (39\%) \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\medskip
+
+\noindent With macro-commands nearly every failure is a near miss: the planner brings the block
+onto the goal and the worker cannot finish. The continuous-subgoal T-frame worker has to stop
+within 3\,px and $2^\circ$, tighter than the interface's 5\,px and $3^\circ$, and its hierarchy
+has few near misses left.

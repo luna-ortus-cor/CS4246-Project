@@ -1,0 +1,35 @@
+% OWNER: Yiting
+\section{Environment and common benchmark}\label{sec:env}
+\owner{Yiting}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_env.pdf}
+\caption{The Push-T task: the scripted controller solving test episode 100,007. The agent moves
+the blue pusher to push the grey T block onto the green goal region; the red cross is the
+commanded pusher target (the action). The episode ends at 95\% coverage after 15.5\,s.}\label{fig:env}
+\end{figure}
+
+\textbf{Environment.} We use \cmd{gym-pusht}~\cite{gympusht} (Figure~\ref{fig:env}). The state is
+$s=(x_p,y_p,x_b,y_b,\theta_b)$, the pusher position and the block pose in a $512\times512$
+arena; the goal pose is fixed at $(256,256,\pi/4)$. An action is a target position for the
+pusher, which a PD controller tracks at 100\,Hz; the agent acts at 10\,Hz and an episode ends
+after 300 actions (30\,s). Contacts are frictionless, so a push acts along the normal of the
+face it touches. The task is \emph{solved} when the block covers more than 95\% of the goal
+region, which in practice requires the block within about 2\,px and $1.5^\circ$ of the goal.
+In stock \cmd{gym-pusht} the pusher is kinematic and can push the block through the arena
+walls; in random rollouts this happened in every hierarchical episode, by up to 160\,px. We
+therefore made the pusher a dynamic body (mass 5, block 1), which keeps the block inside
+(overlap in under 1\% of steps, at most 6\,px) at the cost of about 23\% less motion per push.
+All results use this \emph{contained} physics unless stated otherwise.
+
+\textbf{Common benchmark.} So that every method is scored on identical episodes, we froze a
+benchmark (\cmd{bench-v1}) in code: a seed fixes the start pose and the agent's randomness,
+and seeds are split into \emph{train} (0--99,999; training only), \emph{dev}
+(200,000--200,099; tuning) and \emph{test} (100,000--100,499; final numbers only, never tuned
+on). Expensive arms may use \emph{test100}, the first 100 test seeds; for every 500-episode run
+we also report its score on those 100 episodes, so all rows can be compared on common ground.
+Each run writes one result file with per-episode outcomes, the git commit and the
+command-interface version. The primary metric is success rate; we also report steps to
+success, planner decisions per successful episode and planner latency. For learned methods
+we report the mean and standard deviation over five independent training runs (``runs''),
+each scored on the full test split.

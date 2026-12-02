@@ -1,0 +1,8 @@
+# LaTeX build files (main.pdf is kept so teammates can read the draft without compiling)
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
